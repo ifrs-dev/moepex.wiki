@@ -31,10 +31,11 @@ Adicionar chave em: https://github.com/ifrs-dev/moepex/settings/keys
 
 Repositório
 ```bash
-cd ~
+mkdir /webapps/
+cd /webapps/
 git clone git@github.com:ifrs-dev/moepex.git
 git fetch
-git checkout production
+git checkout prod
 ```
 
 
@@ -42,8 +43,90 @@ Virtualenv
 ```bash
 sudo -H pip3 install --upgrade pip
 sudo -H pip3 install virtualenv
-cd ~
+cd /webapps/
 virtualenv envmoepex
 source envmoepex/bin/activate
 pip install -r moepex/project/requeriments_prod.txt
+```
+
+
+Gunicorn File
+_sudo vim /etc/systemd/system/gunicorn_moepex.service_
+```bash
+[Unit]
+Description=gunicorn daemon
+Requires=gunicorn.socket
+After=network.target
+
+[Service]
+User=ifrs
+Group=www-data
+WorkingDirectory=/webapps/moepex
+ExecStart=/webapps/envmoepex/bin/gunicorn \
+          --access-logfile - \
+          --workers 3 \
+          --bind unix:/run/gunicorn.sock \
+          project.wsgi:application
+
+[Install]
+WantedBy=multi-user.target
+```
+
+
+Gunicorn Service
+```
+sudo systemctl start gunicorn.socket
+sudo systemctl enable gunicorn.socket
+sudo systemctl status gunicorn.socket
+file /run/gunicorn.sock
+sudo journalctl -u gunicorn.socket
+sudo systemctl status gunicorn
+curl --unix-socket /run/gunicorn.sock localhost
+sudo systemctl status gunicorn
+sudo journalctl -u gunicorn
+sudo systemctl daemon-reload
+sudo systemctl restart gunicorn
+```
+
+
+NGINX File
+_sudo vim /etc/nginx/sites-available/moepex_
+```bash
+server {
+    listen 80;
+    server_name moepex.ibiruba.ifrs.edu.br;
+
+    location = /favicon.ico { access_log off; log_not_found off; }
+    location /static/ {
+        root /webapps/moepex/project/;
+    }
+
+    location / {
+        include proxy_params;
+        proxy_pass http://unix:/run/gunicorn.sock;
+    }
+}
+```
+
+
+NGINX Service
+```
+sudo ln -s /etc/nginx/sites-available/moepex /etc/nginx/sites-enabled
+sudo nginx -t
+sudo systemctl restart nginx
+sudo ufw delete allow 8000
+sudo ufw allow 'Nginx Full'
+```
+
+
+Deploys
+```
+cd /webapps/
+source envmoepex/bin/activate
+cd moepex
+git pull
+pip install -r moepex/project/requeriments_prod.txt
+./manage migrate
+sudo systemctl restart gunicorn
+sudo systemctl restart nginx
 ```
