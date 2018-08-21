@@ -31,9 +31,11 @@ Adicionar chave em: https://github.com/ifrs-dev/moepex/settings/keys
 
 Repositório
 ```bash
-mkdir /webapps/
+sudo mkdir /webapps/
+sudo chown ifrs /webapps/
 cd /webapps/
 git clone git@github.com:ifrs-dev/moepex.git
+cd /webapps/moepex/
 git fetch
 git checkout prod
 ```
@@ -45,13 +47,21 @@ sudo -H pip3 install --upgrade pip
 sudo -H pip3 install virtualenv
 cd /webapps/
 virtualenv envmoepex
-source envmoepex/bin/activate
-pip install -r moepex/project/requeriments_prod.txt
+source /webapps/envmoepex/bin/activate
+pip install -r /webapps/moepex/project/requeriments_prod.txt
+```
+
+
+Database
+```bash
+cd /webapps/moepex/
+manage.py makemigrations
+manage.py migrate
 ```
 
 
 Gunicorn File
-_sudo vim /etc/systemd/system/gunicorn_moepex.service_
+_sudo vim /etc/systemd/system/gunicorn.service_
 ```bash
 [Unit]
 Description=gunicorn daemon
