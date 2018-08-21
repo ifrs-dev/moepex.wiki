@@ -57,6 +57,18 @@ Database
 cd /webapps/moepex/
 manage.py makemigrations
 manage.py migrate
+./manage.py loaddata project/fixtures/users.json
+```
+
+
+Test app
+```bash
+cd /webapps/moepex/
+sudo ufw allow 8000
+python manage.py runserver 0.0.0.0:8000
+gunicorn --bind 0.0.0.0:8000 project.wsgi
+sudo ufw delete allow 8000
+deactivate
 ```
 
 
@@ -71,7 +83,7 @@ After=network.target
 [Service]
 User=ifrs
 Group=www-data
-WorkingDirectory=/webapps/moepex
+WorkingDirectory=/webapps/moepex/
 ExecStart=/webapps/envmoepex/bin/gunicorn \
           --access-logfile - \
           --workers 3 \
@@ -124,7 +136,6 @@ NGINX Service
 sudo ln -s /etc/nginx/sites-available/moepex /etc/nginx/sites-enabled
 sudo nginx -t
 sudo systemctl restart nginx
-sudo ufw delete allow 8000
 sudo ufw allow 'Nginx Full'
 ```
 
